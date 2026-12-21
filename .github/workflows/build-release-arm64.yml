@@ -381,6 +381,13 @@ jobs:
           test -f shared/build.gradle.kts
 
       - uses: actions/setup-java@v4
+        id: jdk17
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-java@v4
+        id: jdk21
         with:
           distribution: temurin
           java-version: "21"
@@ -474,10 +481,14 @@ jobs:
               }
           }
           EOF
+          GRADLE_JAVA_PROPS=(
+            -Porg.gradle.java.installations.auto-download=false
+            "-Porg.gradle.java.installations.paths=${{ steps.jdk17.outputs.path }},${{ steps.jdk21.outputs.path }}"
+          )
           if [ "$DIST_MODE" = "play" ]; then
-            ./gradlew --no-daemon --init-script /tmp/test-logging.init.gradle.kts :ui:testDebugUnitTest :app:testDebugUnitTest :app:bundleRelease -PtoClientOriginal=true -PtoClientPlay=true
+            ./gradlew --no-daemon --init-script /tmp/test-logging.init.gradle.kts "${GRADLE_JAVA_PROPS[@]}" :ui:testDebugUnitTest :app:testDebugUnitTest :app:bundleRelease -PtoClientOriginal=true -PtoClientPlay=true
           else
-            ./gradlew --no-daemon --init-script /tmp/test-logging.init.gradle.kts :ui:testDebugUnitTest :app:testDebugUnitTest :app:assembleRelease -PtoClientOriginal=true
+            ./gradlew --no-daemon --init-script /tmp/test-logging.init.gradle.kts "${GRADLE_JAVA_PROPS[@]}" :ui:testDebugUnitTest :app:testDebugUnitTest :app:assembleRelease -PtoClientOriginal=true
           fi
 
       - name: Package and verify signed output
