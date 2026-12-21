@@ -38,7 +38,11 @@ jobs:
         run: |
           set -e
           if [ ! -f shared/build.gradle.kts ] || [ ! -d shared/src ] || [ ! -f shared/src/commonMain/kotlin/dev/cluvex/zedsecure/domain/config/SniSpoofLink.kt ] || [ ! -f shared/src/commonMain/kotlin/dev/cluvex/zedsecure/core/ConnectionFeed.kt ] || [ ! -f shared/src/commonMain/kotlin/dev/cluvex/zedsecure/core/TrafficTags.kt ] || [ ! -f shared/src/commonMain/kotlin/dev/cluvex/zedsecure/domain/config/DnsGuard.kt ] || [ ! -f shared/src/commonMain/kotlin/dev/cluvex/zedsecure/domain/config/LocalProxyAuth.kt ] || [ ! -f ui/src/main/kotlin/com/toclient/android/ui/ConnectionOrbView.kt ] || [ ! -d app/src/main/assets/flags ] || [ ! -f desktop/build.gradle.kts ]; then
-            curl -fsSL https://raw.githubusercontent.com/arsin22/TO-Client-/main/TO-Client-Test-1.7.3-Source-Lightweight.zip -o /tmp/base173.zip
+            asset_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/base-assets/to-client-base-assets.zip"
+            if ! curl -fsSL "$asset_url" -o /tmp/base173.zip; then
+              echo "::error::Could not download $asset_url. Run the 'Sync Base Assets (One-Time)' workflow once first!"
+              exit 1
+            fi
             unzip -qo /tmp/base173.zip -d /tmp/base173
             python3 - <<'PY'
           import os, shutil
