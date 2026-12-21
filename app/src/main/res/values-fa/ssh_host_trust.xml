@@ -1,0 +1,5 @@
+<resources>
+    <string name="to_ssh_verify_host">تأیید هویت دروازهٔ SSH</string>
+    <string name="to_ssh_verify_message">دروازه: %1$s\nکلید میزبان: %2$s\n\nپیش از پذیرش، این اثرانگشت را از طریق یک مسیر مستقل و مورد اعتماد با مدیر دروازه تأیید کنید. کلید ناشناخته خودکار مورد اعتماد قرار نمی‌گیرد.</string>
+    <string name="to_ssh_verified_trust">تأیید شد — اعتماد به این کلید</string>
+</resources>

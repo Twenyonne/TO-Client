@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crosschain_runtime_conflict">Cross-chain requires different engines. For two Xray profiles, use Proxy chain.</string>
+</resources>

@@ -1,0 +1,85 @@
+name: android-natives
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  HEV_RELEASE: "2.20.0"
+  ZEPTUN_RELEASE: "v1.1.3"
+
+jobs:
+  hev:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: hev-socks5-tunnel built as the JNI library the app loads
+        run: |
+          set -e
+          git clone -q --depth 1 --branch "$HEV_RELEASE" --recursive https://github.com/heiher/hev-socks5-tunnel hev/jni
+          git -C hev/jni apply "$GITHUB_WORKSPACE/tools/patches/hev-2.21-fixes.patch" "$GITHUB_WORKSPACE/tools/patches/hev-flow-guard.patch"
+          NDK=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)
+          "$NDK/ndk-build" -C hev -j"$(nproc)" APP_ABI="arm64-v8a armeabi-v7a x86_64" APP_MODULES=hev-socks5-tunnel
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            so="hev/libs/$abi/libhev-socks5-tunnel.so"
+            readelf -h "$so" | grep -q 'DYN (Shared object file)' || { echo "::error::$abi: hev is not a shared library"; exit 1; }
+            readelf --dyn-syms -W "$so" | grep -qw JNI_OnLoad || { echo "::error::$abi: hev has no JNI_OnLoad"; exit 1; }
+            grep -aq 'hev/htproxy/TProxyService' "$so" || { echo "::error::$abi: hev does not bind hev.htproxy.TProxyService"; exit 1; }
+            grep -aq 'TProxyAllowFlow' "$so" || { echo "::error::$abi: hev missing TProxyAllowFlow"; exit 1; }
+            mkdir -p "out/$abi" && cp "$so" "out/$abi/"
+          done
+          ls -lR out
+      - uses: actions/upload-artifact@v4
+        with: { name: native-hev, path: "out/*", retention-days: 5 }
+
+  prebuilt:
+    runs-on: ubuntu-latest
+    steps:
+      - name: zeptun from its own release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p out
+          gh release download "$ZEPTUN_RELEASE" --repo Noisemux/zeptun \
+            --pattern 'zeptun-android-jniLibs.zip' --output zeptun.zip --clobber
+          unzip -q -o zeptun.zip -d zep
+          cp -r zep/jniLibs/* out/
+          find out -type f -exec chmod +x {} +
+          ls -lR out
+      - uses: actions/upload-artifact@v4
+        with: { name: native-prebuilt, path: "out/*", retention-days: 5 }
+
+  amneziawg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.26.3" }
+      - name: amneziawg-go built as libwg-go.so for Android ABIs
+        run: |
+          set -e
+          bash tools/fetch-cores.sh reference/amneziawg-go
+          NDK=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)
+          LLVM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          build_abi() {
+            local abi="$1" arch="$2" arm="$3" cc="$4"
+            mkdir -p "out/$abi"
+            (
+              cd tools/amneziawg
+              CGO_ENABLED=1 GOOS=android GOARCH="$arch" ${arm:+GOARM=$arm} CC="$LLVM/$cc" \
+                go build -mod=mod -tags linux -trimpath -buildvcs=false \
+                -ldflags="-X github.com/amnezia-vpn/amneziawg-go/v3/ipc.socketDirectory=/data/data/com.toclient.android/cache/amneziawg -s -w -buildid= -extldflags=-Wl,-z,max-page-size=16384,-z,common-page-size=16384" \
+                -o "$GITHUB_WORKSPACE/out/$abi/libwg-go.so" -buildmode c-shared .
+            )
+            readelf --dyn-syms -W "out/$abi/libwg-go.so" | grep -qw Java_org_amnezia_awg_GoBackend_awgTurnOn
+          }
+          build_abi arm64-v8a arm64 "" aarch64-linux-android24-clang
+          build_abi armeabi-v7a arm 7 armv7a-linux-androideabi24-clang
+          build_abi x86_64 amd64 "" x86_64-linux-android24-clang
+          ls -lR out
+      - uses: actions/upload-artifact@v4
+        with: { name: native-amneziawg, path: "out/*", retention-days: 5 }

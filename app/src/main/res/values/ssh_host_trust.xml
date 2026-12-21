@@ -1,0 +1,5 @@
+<resources>
+    <string name="to_ssh_verify_host">Verify SSH gateway identity</string>
+    <string name="to_ssh_verify_message">Gateway: %1$s\nHost key: %2$s\n\nVerify this fingerprint with the gateway administrator through a trusted, independent channel before accepting. An unknown key is not trusted automatically.</string>
+    <string name="to_ssh_verified_trust">Verified — trust this key</string>
+</resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crosschain_runtime_conflict">زنجیره متقابل به موتورهای متفاوت نیاز دارد. برای دو پروفایل Xray از Proxy chain استفاده کنید.</string>
+</resources>

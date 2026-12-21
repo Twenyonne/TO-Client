@@ -1,0 +1,24 @@
+// Optional offline build-input wiring; no dependency versions or application code change.
+// Use only with the self-contained archive (or after restoring its build inputs).
+gradle.beforeSettings { settings ->
+    def localRepo = new File(settings.settingsDir, 'build-dependencies/maven')
+    if (!localRepo.isDirectory()) {
+        throw new GradleException('Offline Maven inputs are missing; see BUILD-DEPENDENCIES.md')
+    }
+    settings.pluginManagement.repositories.maven { url = localRepo.toURI() }
+    settings.dependencyResolutionManagement.repositories.maven { url = localRepo.toURI() }
+}
+gradle.settingsEvaluated { settings ->
+    def localRepo = new File(settings.settingsDir, 'build-dependencies/maven')
+    settings.pluginManagement.repositories.clear()
+    settings.pluginManagement.repositories.maven { url = localRepo.toURI() }
+    settings.dependencyResolutionManagement.repositories.clear()
+    settings.dependencyResolutionManagement.repositories.maven { url = localRepo.toURI() }
+}
+
+allprojects {
+    tasks.withType(Test).configureEach {
+        systemProperty 'robolectric.dependency.repo.url',
+            new File(rootProject.projectDir, 'build-dependencies/maven').toURI().toString()
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "TO Client Test",
+  "description": "TO Client 2.0.0 — Bilingual UI, Gaming & Bypass Dual Mode, GitHub Release & Legal Compliance",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
